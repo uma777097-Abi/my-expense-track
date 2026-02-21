@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Expense Tracker Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f6f9;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      max-width: 450px;
+      margin: auto;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    }
+
+    input, select, button {
+      padding: 10px;
+      margin: 5px;
+      width: 95%;
+      border-radius: 5px;
+    }
+
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .delete-btn {
+      background: red;
+      margin-top: 5px;
+    }
+
+    .income { color: green; }
+    .expense { color: red; }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #eee;
+      margin: 8px;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    canvas {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Expense Tracker Pro</h2>
+
+  <input type="text" id="desc" placeholder="Description">
+  <input type="number" id="amount" placeholder="Amount">
+  
+  <select id="type">
+    <option value="income">Income</option>
+    <option value="expense">Expense</option>
+  </select>
+
+  <button onclick="addTransaction()">Add</button>
+
+  <h3>Balance: ₹ <span id="balance">0</span></h3>
+  <h4 class="income">Income: ₹ <span id="incomeTotal">0</span></h4>
+  <h4 class="expense">Expense: ₹ <span id="expenseTotal">0</span></h4>
+
+  <ul id="list"></ul>
+
+  <canvas id="chart"></canvas>
+</div>
+
+<script>
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+const list = document.getElementById("list");
+const balanceEl = document.getElementById("balance");
+const incomeEl = document.getElementById("incomeTotal");
+const expenseEl = document.getElementById("expenseTotal");
+
+const ctx = document.getElementById("chart");
+
+let chart = new Chart(ctx, {
+  type: "doughnut",
+  data: {
+    labels: ["Income", "Expense"],
+    datasets: [{
+      data: [0,0]
+    }]
+  }
+});
+
+function saveToLocalStorage() {
+  localStorage.setItem("transactions", JSON.stringify(transactions));
+}
+
+function addTransaction() {
+  const desc = document.getElementById("desc").value;
+  const amount = Number(document.getElementById("amount").value);
+  const type = document.getElementById("type").value;
+
+  if(desc === "" || amount <= 0) {
+    alert("Enter valid details");
+    return;
+  }
+
+  transactions.push({desc, amount, type});
+  saveToLocalStorage();
+  updateUI();
+
+  document.getElementById("desc").value = "";
+  document.getElementById("amount").value = "";
+}
+
+function deleteTransaction(index) {
+  transactions.splice(index,1);
+  saveToLocalStorage();
+  updateUI();
+}
+
+function updateUI() {
+  list.innerHTML = "";
+
+  let income = 0;
+  let expense = 0;
+
+  transactions.forEach((t, index) => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <strong>${t.desc}</strong> - ₹${t.amount} (${t.type})
+      <br>
+      <button class="delete-btn" onclick="deleteTransaction(${index})">Delete</button>
+    `;
+    list.appendChild(li);
+
+    if(t.type === "income") income += t.amount;
+    else expense += t.amount;
+  });
+
+  incomeEl.innerText = income;
+  expenseEl.innerText = expense;
+  balanceEl.innerText = income - expense;
+
+  chart.data.datasets[0].data = [income, expense];
+  chart.update();
+}
+
+updateUI();
+</script>
+
+</body>
+</html>
